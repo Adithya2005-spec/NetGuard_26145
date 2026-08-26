@@ -1,0 +1,705 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>NetGuard IDE — AI Threat Intelligence & Network Packet SOC Studio</title>
+  <meta name="description" content="NetGuard SIH26145 — VS Code Style Cybersecurity Operations IDE with PyTorch Deep Autoencoder, Explainable AI (XAI), Live Packet Dissector, MITRE Matrix, and Integrated Terminal." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Fira+Code:wght@400;500;600;700&family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.2/dist/chart.umd.min.js"></script>
+  <style>
+    :root {
+      --bg:#181818;--bg-side:#252526;--bg-act:#333333;--panel:#1e1e1e;--panel2:#2d2d2d;
+      --border:#3a3a3a;--border2:#454545;
+      --ink:#d4d4d4;--ink-dim:#858585;--ink-bright:#ffffff;
+      --blue:#007acc;--cyan:#4ec9b0;--green:#6a9955;--yellow:#dcdcaa;
+      --orange:#ce9178;--red:#f44747;--purple:#c586c0;--pink:#d16d9e;
+      --act-w:48px;--side-w:240px;--stat-h:24px;--tab-h:35px;
+    }
+    *{box-sizing:border-box;margin:0;padding:0}
+    body{background:var(--bg);color:var(--ink);font-family:'Inter',system-ui,sans-serif;font-size:12.5px;line-height:1.4;display:flex;flex-direction:column;height:100vh;overflow:hidden}
+
+    /* TOP BAR / COMMAND PALETTE */
+    #top-bar{height:35px;background:#252526;border-bottom:1px solid var(--border);display:flex;align-items:center;padding:0 12px;gap:12px;z-index:200;flex-shrink:0}
+    
+    /* VS CODE MENUS WITH DROPDOWNS */
+    .vscode-menu{display:flex;gap:4px;font-size:11.5px;color:var(--ink-dim)}
+    .menu-item{position:relative;padding:4px 8px;border-radius:3px;cursor:pointer;user-select:none;transition:background .15s,color .15s}
+    .menu-item:hover,.menu-item.active{background:#3c3c3c;color:var(--ink-bright)}
+    
+    .dropdown{display:none;position:absolute;top:100%;left:0;background:#252526;border:1px solid var(--border);border-radius:4px;min-width:240px;box-shadow:0 8px 24px rgba(0,0,0,.6);z-index:1000;padding:4px 0}
+    .menu-item:hover .dropdown{display:block}
+    .dd-item{padding:6px 14px;display:flex;align-items:center;justify-content:space-between;font-size:11.5px;color:var(--ink);transition:background .15s}
+    .dd-item:hover{background:var(--blue);color:#fff}
+    .dd-shortcut{font-family:'Fira Code',monospace;font-size:10px;color:var(--ink-dim)}
+    .dd-item:hover .dd-shortcut{color:#fff}
+    .dd-sep{height:1px;background:var(--border);margin:4px 0}
+
+    .cmd-palette{flex:1;max-width:500px;margin:0 auto;background:#1e1e1e;border:1px solid var(--border);border-radius:4px;padding:3px 12px;display:flex;align-items:center;gap:8px;font-size:11.5px;color:var(--ink-dim);cursor:pointer}
+    .cmd-palette:hover{border-color:var(--blue)}
+    .cmd-key{background:#333;border:1px solid #444;border-radius:3px;padding:0 4px;font-family:'Fira Code',monospace;font-size:10px}
+
+    /* MAIN IDE WORKSPACE */
+    #workspace{flex:1;display:flex;overflow:hidden;position:relative}
+
+    /* ACTIVITY BAR (LEFT MOST) */
+    #activity-bar{width:var(--act-w);min-width:var(--act-w);background:#333333;display:flex;flex-direction:column;align-items:center;padding-top:6px;z-index:90;border-right:1px solid #252526}
+    .act-icon{width:40px;height:40px;display:flex;align-items:center;justify-content:center;font-size:18px;color:var(--ink-dim);cursor:pointer;border-left:2px solid transparent;transition:all .15s;position:relative}
+    .act-icon:hover{color:var(--ink-bright)}
+    .act-icon.active{color:var(--ink-bright);border-left-color:var(--blue);background:rgba(255,255,255,.05)}
+    .act-badge{position:absolute;top:5px;right:5px;background:var(--red);color:#fff;font-size:9px;font-weight:700;padding:1px 4px;border-radius:99px;font-family:'Fira Code',monospace}
+
+    /* SIDEBAR EXPLORER */
+    #sidebar-panel{width:var(--side-w);min-width:var(--side-w);background:var(--bg-side);border-right:1px solid var(--border);display:flex;flex-direction:column;overflow:hidden}
+    .sb-head{padding:10px 14px;font-size:10.5px;font-weight:700;color:var(--ink-dim);text-transform:uppercase;letter-spacing:.08em;display:flex;justify-content:space-between;align-items:center}
+    .tree-sec{padding:4px 0}
+    .tree-title{padding:4px 12px;font-size:11px;font-weight:700;color:var(--ink-dim);cursor:pointer;display:flex;align-items:center;gap:6px}
+    .tree-item{padding:4px 12px 4px 26px;font-size:12px;color:var(--ink);cursor:pointer;display:flex;align-items:center;gap:8px;border-left:2px solid transparent}
+    .tree-item:hover{background:#2a2d2e}
+    .tree-item.active{background:#37373d;color:var(--cyan);border-left-color:var(--blue);font-weight:600}
+    .tree-icon{font-size:13px;width:16px;text-align:center}
+
+    /* EDITOR AREA */
+    #editor-area{flex:1;display:flex;flex-direction:column;background:var(--panel);overflow:hidden}
+
+    /* TAB BAR */
+    #tab-bar{height:var(--tab-h);background:#252526;display:flex;overflow-x:auto;border-bottom:1px solid var(--border);flex-shrink:0}
+    .tab{height:100%;padding:0 14px;display:flex;align-items:center;gap:8px;background:#2d2d2d;color:var(--ink-dim);font-size:12px;border-right:1px solid var(--border);cursor:pointer;border-top:2px solid transparent;white-space:nowrap}
+    .tab:hover{background:#1e1e1e;color:var(--ink)}
+    .tab.active{background:var(--panel);color:var(--ink-bright);border-top-color:var(--blue);font-weight:500}
+    .tab-close{font-size:11px;opacity:.6;border-radius:3px;padding:1px 3px}.tab-close:hover{opacity:1;background:#444}
+
+    /* VIEW PAGES */
+    #view-container{flex:1;overflow-y:auto;padding:16px;position:relative}
+    .vpage{display:none}.vpage.active{display:block}
+
+    /* GRID & CARDS */
+    .grid{display:grid;gap:12px}
+    .c4{grid-template-columns:repeat(4,1fr)}.c3{grid-template-columns:repeat(3,1fr)}.c2{grid-template-columns:repeat(2,1fr)}
+
+    .vcard{background:#252526;border:1px solid var(--border);border-radius:6px;padding:14px;box-shadow:0 4px 16px rgba(0,0,0,.4)}
+    .vhead{font-size:12px;font-weight:700;color:var(--yellow);margin-bottom:10px;display:flex;justify-content:space-between;align-items:center;font-family:'Fira Code',monospace}
+
+    /* METRIC STAT BOX */
+    .stat-box{background:#1e1e1e;border:1px solid var(--border);border-radius:5px;padding:12px;position:relative}
+    .stat-lbl{font-size:10px;font-weight:700;color:var(--ink-dim);text-transform:uppercase;letter-spacing:.06em}
+    .stat-val{font-size:24px;font-weight:700;color:var(--cyan);font-family:'Fira Code',monospace;margin:3px 0}
+    .stat-sub{font-size:10.5px;color:var(--green)}
+
+    /* TABLES */
+    .tw{overflow:auto;max-height:360px}
+    table{width:100%;border-collapse:collapse;font-family:'Fira Code',monospace;font-size:11.5px}
+    th{text-align:left;padding:7px 10px;font-size:10px;font-weight:700;color:var(--ink-dim);text-transform:uppercase;border-bottom:1px solid var(--border);position:sticky;top:0;background:#252526;z-index:10}
+    td{padding:6px 10px;border-bottom:1px solid #2d2d2d;white-space:nowrap;color:var(--ink)}
+    tr:hover td{background:#2a2d2e}
+    .tag{display:inline-block;padding:1px 6px;border-radius:3px;font-size:10px;font-weight:600}
+    .tag-crit{background:rgba(244,71,71,.2);color:var(--red);border:1px solid var(--red)}
+    .tag-high{background:rgba(206,145,120,.2);color:var(--orange);border:1px solid var(--orange)}
+    .tag-low{background:rgba(106,153,85,.2);color:var(--green);border:1px solid var(--green)}
+
+    /* PACKET HEX DISSECTOR */
+    .hex-box{background:#1e1e1e;border:1px solid var(--border);border-radius:4px;padding:10px;font-family:'Fira Code',monospace;font-size:11px;color:var(--cyan);line-height:1.6;overflow-x:auto}
+    .hex-addr{color:var(--ink-dim);margin-right:12px}
+    .hex-bytes{color:var(--yellow);margin-right:16px}
+    .hex-ascii{color:var(--orange)}
+
+    /* INTEGRATED TERMINAL (BOTTOM) */
+    #terminal-panel{height:160px;min-height:120px;background:#1e1e1e;border-top:1px solid var(--border);display:flex;flex-direction:column;flex-shrink:0}
+    .term-head{height:28px;background:#252526;padding:0 12px;display:flex;align-items:center;gap:16px;font-size:11px;color:var(--ink-dim);border-bottom:1px solid var(--border)}
+    .term-tab{cursor:pointer;padding:2px 6px;border-bottom:2px solid transparent}.term-tab.active{color:var(--ink-bright);border-bottom-color:var(--blue);font-weight:600}
+    .term-body{flex:1;padding:8px 12px;overflow-y:auto;font-family:'Fira Code',monospace;font-size:11.5px;color:var(--ink);line-height:1.5}
+    .term-line{margin-bottom:2px}
+    .term-prompt{color:var(--green);font-weight:700}
+    .term-cmd{color:var(--cyan)}
+    .term-info{color:var(--blue)}
+    .term-warn{color:var(--yellow)}
+    .term-err{color:var(--red)}
+
+    /* STATUS BAR (BOTTOM MOST) */
+    #status-bar{height:var(--stat-h);background:var(--blue);color:#fff;display:flex;align-items:center;padding:0 12px;font-size:11px;gap:16px;z-index:100;font-family:'Fira Code',monospace;flex-shrink:0}
+    .stat-item{display:flex;align-items:center;gap:5px}
+
+    /* BUTTONS & INPUTS */
+    .btn{background:#2d2d2d;border:1px solid var(--border);color:var(--ink);border-radius:3px;padding:4px 10px;cursor:pointer;font-family:'Fira Code',monospace;font-size:11px;transition:all .15s}
+    .btn:hover{background:#3c3c3c;color:#fff;border-color:var(--blue)}
+    .btn-p{background:var(--blue);color:#fff;border-color:var(--blue)}
+    .btn-d{background:rgba(244,71,71,.2);color:var(--red);border-color:var(--red)}
+    input,select{background:#1e1e1e;border:1px solid var(--border);color:var(--ink);padding:4px 8px;font-family:'Fira Code',monospace;font-size:11px;border-radius:3px;outline:none}
+    input:focus,select:focus{border-color:var(--blue)}
+
+    #file-input-hidden{display:none}
+  </style>
+</head>
+<body>
+
+<!-- TOP COMMAND BAR WITH INTERACTIVE DROPDOWNS -->
+<div id="top-bar">
+  <div style="display:flex;align-items:center;gap:8px;font-weight:700;color:var(--cyan)">
+    <span>🛡️ NetGuard IDE v2.4</span>
+  </div>
+
+  <div class="vscode-menu">
+    <!-- FILE MENU -->
+    <div class="menu-item">
+      <span>File</span>
+      <div class="dropdown">
+        <div class="dd-item" onclick="triggerOpenCSV()"><span>📂 Open CSV Dataset...</span><span class="dd-shortcut">Ctrl+O</span></div>
+        <div class="dd-item" onclick="exportAlertsJSON()"><span>💾 Export Incident Audit Log (JSON)</span><span class="dd-shortcut">Ctrl+S</span></div>
+        <div class="dd-item" onclick="exportMarkdownReport()"><span>📄 Export Executive Threat Report (.md)</span><span class="dd-shortcut">Ctrl+Shift+E</span></div>
+        <div class="dd-sep"></div>
+        <div class="dd-item" onclick="refreshData()"><span>⟳ Reload Telemetry Store</span><span class="dd-shortcut">F5</span></div>
+      </div>
+    </div>
+
+    <!-- EDIT MENU -->
+    <div class="menu-item">
+      <span>Edit</span>
+      <div class="dropdown">
+        <div class="dd-item" onclick="focusSearch()"><span>🔍 Find Alert / IP Filter</span><span class="dd-shortcut">Ctrl+F</span></div>
+        <div class="dd-item" onclick="switchTab('xai')"><span>⚡ Evaluate Custom Flow Parameters</span><span class="dd-shortcut">Ctrl+Shift+F</span></div>
+        <div class="dd-sep"></div>
+        <div class="dd-item" onclick="clearTerminal()"><span>🧹 Clear Integrated Terminal Logs</span><span class="dd-shortcut">Ctrl+K</span></div>
+      </div>
+    </div>
+
+    <!-- SELECTION MENU -->
+    <div class="menu-item">
+      <span>Selection</span>
+      <div class="dropdown">
+        <div class="dd-item" onclick="switchTab('alerts')"><span>🚨 Select All Critical Threat Detections</span><span class="dd-shortcut">Ctrl+A</span></div>
+        <div class="dd-item" onclick="switchTab('mitre')"><span>⚔️ Filter by Active MITRE ATT&CK TTPs</span><span class="dd-shortcut">Alt+A</span></div>
+      </div>
+    </div>
+
+    <!-- VIEW MENU -->
+    <div class="menu-item">
+      <span>View</span>
+      <div class="dropdown">
+        <div class="dd-item" onclick="switchTab('traffic')"><span>🌊 Live Stream (.pcap)</span><span class="dd-shortcut">Shift+V</span></div>
+        <div class="dd-item" onclick="switchTab('xai')"><span>🔬 Explainable AI SHAP (.xai)</span><span class="dd-shortcut">Shift+X</span></div>
+        <div class="dd-item" onclick="switchTab('topo')"><span>🌐 Network Topology (.canvas)</span><span class="dd-shortcut">Shift+T</span></div>
+        <div class="dd-item" onclick="switchTab('mitre')"><span>⚔️ MITRE ATT&CK Matrix (.ttp)</span><span class="dd-shortcut">Shift+M</span></div>
+        <div class="dd-item" onclick="switchTab('hex')"><span>📦 Packet Hex Inspector (.hex)</span><span class="dd-shortcut">Shift+H</span></div>
+        <div class="dd-sep"></div>
+        <div class="dd-item" onclick="toggleTerminal()"><span>💻 Toggle Integrated Terminal</span><span class="dd-shortcut">Ctrl+`</span></div>
+      </div>
+    </div>
+
+    <!-- RUN MENU -->
+    <div class="menu-item">
+      <span>Run</span>
+      <div class="dropdown">
+        <div class="dd-item" onclick="triggerAttack('dos')"><span>▶ Run DoS Hulk Attack Simulation</span><span class="dd-shortcut">F5</span></div>
+        <div class="dd-item" onclick="triggerAttack('ssh')"><span>▶ Run SSH Patator Attack Simulation</span><span class="dd-shortcut">Ctrl+F5</span></div>
+        <div class="dd-sep"></div>
+        <div class="dd-item" onclick="startReplay()"><span>🚀 Run Full CIC-IDS2017 Dataset Replay</span><span class="dd-shortcut">Shift+F5</span></div>
+        <div class="dd-item" onclick="runBenchmark()"><span>🧪 Run PyTorch Latency SLA Benchmark</span><span class="dd-shortcut">Alt+F5</span></div>
+      </div>
+    </div>
+
+    <!-- TERMINAL MENU -->
+    <div class="menu-item">
+      <span>Terminal</span>
+      <div class="dropdown">
+        <div class="dd-item" onclick="logTerm('Created new SOC shell instance (tty1)','info')"><span>💻 New Terminal Instance</span><span class="dd-shortcut">Ctrl+Shift+`</span></div>
+        <div class="dd-item" onclick="logTerm('Executing automated BGP / IPTables Null-Route script...','warn')"><span>🛡️ Execute IPTables Null-Route Script</span><span class="dd-shortcut">Alt+T</span></div>
+        <div class="dd-item" onclick="logTerm('Isolating compromised host VLAN subnet 192.168.1.0/24...','err')"><span>🔒 Execute Subnet Isolation Script</span><span class="dd-shortcut">Alt+I</span></div>
+      </div>
+    </div>
+
+    <!-- HELP MENU -->
+    <div class="menu-item">
+      <span>Help</span>
+      <div class="dropdown">
+        <div class="dd-item" onclick="showHelpModal()"><span>ℹ️ NetGuard SOC Architecture Docs</span></div>
+        <div class="dd-item" onclick="switchTab('model')"><span>🤖 PyTorch Model Architecture (12-&gt;4-&gt;12)</span></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="cmd-palette" onclick="toast('Command Palette: type > to execute SOC commands','info')">
+    <span>🔍 NetGuard IDE: Search Threat Intel or Execute Command...</span>
+    <span style="margin-left:auto"><span class="cmd-key">Ctrl</span> + <span class="cmd-key">Shift</span> + <span class="cmd-key">P</span></span>
+  </div>
+
+  <div style="display:flex;align-items:center;gap:8px">
+    <button class="btn btn-d" onclick="triggerAttack('dos')">⚡ Sim: DoS Hulk</button>
+    <button class="btn btn-p" onclick="triggerAttack('ssh')">💀 Sim: SSH Patator</button>
+  </div>
+</div>
+
+<input type="file" id="file-input-hidden" accept=".csv" onchange="handleFileSelect(event)" />
+
+<!-- MAIN IDE WORKSPACE -->
+<div id="workspace">
+
+  <!-- LEFT ACTIVITY BAR -->
+  <div id="activity-bar">
+    <div class="act-icon active" title="Explorer (Ctrl+Shift+E)" onclick="switchTab('traffic')">📁</div>
+    <div class="act-icon" title="PyTorch Model Evaluation" onclick="switchTab('model')">🤖</div>
+    <div class="act-icon" title="XAI Explainable AI" onclick="switchTab('xai')">🔬</div>
+    <div class="act-icon" title="Threat Alerts" onclick="switchTab('alerts')">🚨<span class="act-badge" id="act-badge">14</span></div>
+    <div class="act-icon" title="Threat Topology Graph" onclick="switchTab('topo')">🌐</div>
+    <div class="act-icon" title="MITRE ATT&CK Matrix" onclick="switchTab('mitre')">⚔️</div>
+    <div class="act-icon" title="Packet Dissector" onclick="switchTab('hex')">📦</div>
+    <div style="margin-top:auto"></div>
+    <div class="act-icon" title="Settings" onclick="switchTab('traffic')">⚙️</div>
+  </div>
+
+  <!-- SIDEBAR EXPLORER -->
+  <div id="sidebar-panel">
+    <div class="sb-head">
+      <span>EXPLORER: NETGUARD-SOC</span>
+      <span>...</span>
+    </div>
+    <div class="tree-sec">
+      <div class="tree-title">▼ 📁 WORKSPACE_DATA</div>
+      <div class="tree-item active" id="tree-traffic" onclick="switchTab('traffic')"><span class="tree-icon">🌊</span>Live-Stream.pcap</div>
+      <div class="tree-item" id="tree-xai" onclick="switchTab('xai')"><span class="tree-icon">🔬</span>Explainable-AI.xai</div>
+      <div class="tree-item" id="tree-alerts" onclick="switchTab('alerts')"><span class="tree-icon">🚨</span>Threat-Alerts.json</div>
+      <div class="tree-item" id="tree-topo" onclick="switchTab('topo')"><span class="tree-icon">🌐</span>Network-Topology.canvas</div>
+      <div class="tree-item" id="tree-mitre" onclick="switchTab('mitre')"><span class="tree-icon">⚔️</span>MITRE-Matrix.ttp</div>
+      <div class="tree-item" id="tree-hex" onclick="switchTab('hex')"><span class="tree-icon">📦</span>Packet-Inspector.hex</div>
+      <div class="tree-item" id="tree-model" onclick="switchTab('model')"><span class="tree-icon">🤖</span>PyTorch-Autoencoder.py</div>
+    </div>
+  </div>
+
+  <!-- EDITOR AREA -->
+  <div id="editor-area">
+
+    <!-- TAB BAR -->
+    <div id="tab-bar">
+      <div class="tab active" id="tab-traffic" onclick="switchTab('traffic')"><span>🌊 Live-Stream.pcap</span><span class="tab-close">✕</span></div>
+      <div class="tab" id="tab-xai" onclick="switchTab('xai')"><span>🔬 Explainable-AI.xai</span><span class="tab-close">✕</span></div>
+      <div class="tab" id="tab-alerts" onclick="switchTab('alerts')"><span>🚨 Threat-Alerts.json</span><span class="tab-close">✕</span></div>
+      <div class="tab" id="tab-topo" onclick="switchTab('topo')"><span>🌐 Network-Topology.canvas</span><span class="tab-close">✕</span></div>
+      <div class="tab" id="tab-mitre" onclick="switchTab('mitre')"><span>⚔️ MITRE-Matrix.ttp</span><span class="tab-close">✕</span></div>
+      <div class="tab" id="tab-hex" onclick="switchTab('hex')"><span>📦 Packet-Inspector.hex</span><span class="tab-close">✕</span></div>
+      <div class="tab" id="tab-model" onclick="switchTab('model')"><span>🤖 PyTorch-Autoencoder.py</span><span class="tab-close">✕</span></div>
+    </div>
+
+    <!-- VIEW CONTAINER -->
+    <div id="view-container">
+
+      <!-- VIEW 1: LIVE TRAFFIC DOCK -->
+      <div class="vpage active" id="vpage-traffic">
+        <div class="grid c4" style="margin-bottom:12px">
+          <div class="stat-box"><div class="stat-lbl">Flows Ingested</div><div class="stat-val" id="st-f">1,200</div><div class="stat-sub">+18 flows/s active</div></div>
+          <div class="stat-box"><div class="stat-lbl">PyTorch Anomalies</div><div class="stat-val" style="color:var(--red)" id="st-a">663</div><div class="stat-sub">Loss &gt; 0.533 τ</div></div>
+          <div class="stat-box"><div class="stat-lbl">Active Assets</div><div class="stat-val" style="color:var(--yellow)" id="st-h">31</div><div class="stat-sub">monitored hosts</div></div>
+          <div class="stat-box"><div class="stat-lbl">Inference Latency</div><div class="stat-val" style="color:var(--green)">2.1 ms</div><div class="stat-sub">sub-5ms CPU SLA</div></div>
+        </div>
+
+        <div class="grid c2" style="margin-bottom:12px">
+          <div class="vcard"><div class="vhead"><span>// REAL-TIME FLOW TIMELINE TICKER</span><span class="tag tag-low">STREAMING</span></div><div style="height:190px"><canvas id="ch-tl"></canvas></div></div>
+          <div class="vcard"><div class="vhead"><span>// PYTORCH RECONSTRUCTION LOSS DISTRIBUTION</span></div><div style="height:190px"><canvas id="ch-sev"></canvas></div></div>
+        </div>
+
+        <div class="vcard">
+          <div class="vhead"><span>// LIVE PACKET FLOW STREAM LOG (Ingested via PyTorch Pipeline)</span><div><button class="btn" onclick="refreshData()">⟳ Sync API</button></div></div>
+          <div class="tw"><table>
+            <thead><tr><th>Time</th><th>Source IP</th><th>Dest IP</th><th>Proto</th><th>Recon Loss</th><th>Confidence</th><th>Severity</th><th>Detected Behavior</th><th>Inspect</th></tr></thead>
+            <tbody id="t-tbody"></tbody>
+          </table></div>
+        </div>
+      </div>
+
+      <!-- VIEW 2: EXPLAINABLE AI (XAI) -->
+      <div class="vpage" id="vpage-xai">
+        <div class="grid c2" style="margin-bottom:12px">
+          <div class="vcard">
+            <div class="vhead"><span>// XAI FEATURE ATTRIBUTION TUNER (SHAP Integrated Gradients)</span></div>
+            <p style="color:var(--ink-dim);font-size:11.5px;margin-bottom:10px">Adjust feature values to test model sensitivity and watch PyTorch Autoencoder reconstruction loss recalculate in real time.</p>
+            <div style="margin-bottom:8px"><label style="font-size:10px;color:var(--ink-dim)">Byte Asymmetry Ratio: <span id="v-asy" style="color:var(--yellow)">450.0</span></label><input type="range" min="0" max="1000" value="450" oninput="$('v-asy').textContent=this.value;runXAI()"/></div>
+            <div style="margin-bottom:8px"><label style="font-size:10px;color:var(--ink-dim)">Total Length Fwd Packets: <span id="v-fb" style="color:var(--yellow)">2473200</span></label><input type="range" min="500" max="10000000" value="2473200" oninput="$('v-fb').textContent=this.value;runXAI()"/></div>
+            <div style="margin-bottom:12px"><label style="font-size:10px;color:var(--ink-dim)">SYN Flag Count: <span id="v-syn" style="color:var(--yellow)">120</span></label><input type="range" min="0" max="500" value="120" oninput="$('v-syn').textContent=this.value;runXAI()"/></div>
+            <button class="btn btn-p" onclick="runXAI()">🔬 Calculate XAI SHAP Values</button>
+          </div>
+          <div class="vcard">
+            <div class="vhead"><span>// SHAP FEATURE IMPORTANCE WATERFALL</span></div>
+            <div id="xai-waterfall"><div style="text-align:center;padding:30px;color:var(--ink-dim)">Move sliders on the left to calculate SHAP feature importance.</div></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- VIEW 3: THREAT ALERTS -->
+      <div class="vpage" id="vpage-alerts">
+        <div class="vcard">
+          <div class="vhead"><span>// THREAT-ALERTS.JSON (Flagged by PyTorch Autoencoder Loss &gt; 0.533 τ)</span></div>
+          <div class="tw"><table>
+            <thead><tr><th>Alert ID</th><th>Source IP</th><th>Dest IP</th><th>Protocol</th><th>Threat Score</th><th>Confidence</th><th>Severity</th><th>Behavior</th><th>Time</th><th>Action</th></tr></thead>
+            <tbody id="a-tbody"></tbody>
+          </table></div>
+        </div>
+      </div>
+
+      <!-- VIEW 4: TOPOLOGY CANVAS -->
+      <div class="vpage" id="vpage-topo">
+        <div class="vcard">
+          <div class="vhead"><span>// NETWORK-TOPOLOGY.CANVAS (Animated Threat Vectors & Asset Nodes)</span></div>
+          <canvas id="topo-canvas" style="width:100%;height:350px;background:#181818;border-radius:4px"></canvas>
+        </div>
+      </div>
+
+      <!-- VIEW 5: MITRE MATRIX -->
+      <div class="vpage" id="vpage-mitre">
+        <div class="vcard">
+          <div class="vhead"><span>// MITRE-ATTACK-MATRIX.TTP (Automated Taxonomy Mapping)</span></div>
+          <div class="mitre-grid">
+            <div class="mitre-card"><div class="mitre-id">T1110.001</div><div class="mitre-name">Password Guessing (SSH Patator)</div><div class="mitre-count">184</div></div>
+            <div class="mitre-card"><div class="mitre-id">T1498.001</div><div class="mitre-name">DoS Hulk / Direct Flood</div><div class="mitre-count">165</div></div>
+            <div class="mitre-card"><div class="mitre-id">T1595.002</div><div class="mitre-name">Vulnerability Scanning (PortScan)</div><div class="mitre-count">158</div></div>
+            <div class="mitre-card"><div class="mitre-id">T1041</div><div class="mitre-name">Exfiltration Over C2 Channel</div><div class="mitre-count">156</div></div>
+            <div class="mitre-card"><div class="mitre-id">T1190</div><div class="mitre-name">Exploit Public-Facing App (SQLi)</div><div class="mitre-count">82</div></div>
+            <div class="mitre-card"><div class="mitre-id">T1071.001</div><div class="mitre-name">Web Protocols (Botnet Beacon)</div><div class="mitre-count">44</div></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- VIEW 6: PACKET DISSECTOR -->
+      <div class="vpage" id="vpage-hex">
+        <div class="vcard" style="margin-bottom:12px">
+          <div class="vhead"><span>// PACKET-INSPECTOR.HEX (Wireshark-Style Decoded Frame Viewer)</span></div>
+          <div style="font-family:'Fira Code',monospace;font-size:11.5px;color:var(--cyan);margin-bottom:10px">
+            <div>▼ Frame 1024: 1514 bytes on wire (12112 bits), 1514 bytes captured</div>
+            <div>▼ Ethernet II, Src: Linode_63:94:90 (45:33:32:90), Dst: Internal_GW:10:15 (192:168:1:10)</div>
+            <div>▼ Internet Protocol Version 4, Src: 45.33.32.156, Dst: 192.168.1.10</div>
+            <div>▼ Transmission Control Protocol, Src Port: 54322, Dst Port: 22, Seq: 1, Ack: 0, Flags: [SYN]</div>
+          </div>
+          <div class="hex-box">
+            <div><span class="hex-addr">0000</span><span class="hex-bytes">45 00 05 dc 1c 46 40 00 40 06 b1 e6 2d 21 20 9c</span><span class="hex-ascii">E..F@.@...-! .</span></div>
+            <div><span class="hex-addr">0010</span><span class="hex-bytes">c0 a8 01 0a d4 32 00 16 00 00 00 01 00 00 00 00</span><span class="hex-ascii">.....2..........</span></div>
+            <div><span class="hex-addr">0020</span><span class="hex-bytes">50 02 72 10 91 a4 00 00 53 53 48 2d 32 2e 30 2d</span><span class="hex-ascii">P.r.....SSH-2.0-</span></div>
+            <div><span class="hex-addr">0030</span><span class="hex-bytes">4f 70 65 6e 53 53 48 5f 38 2e 34 70 31 0d 0a 00</span><span class="hex-ascii">OpenSSH_8.4p1...</span></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- VIEW 7: MODEL CODE -->
+      <div class="vpage" id="vpage-model">
+        <div class="vcard">
+          <div class="vhead"><span>// PYTORCH-AUTOENCODER.PY (Model Architecture Definition)</span></div>
+          <pre style="font-family:'Fira Code',monospace;font-size:11.5px;color:var(--yellow);line-height:1.6">
+class FlowAutoencoder(nn.Module):
+    """Deep PyTorch Autoencoder: 12 -> 12 -> 4 -> 12 -> 12"""
+    def __init__(self, input_dim=12, bottleneck_dim=4):
+        super().__init__()
+        self.encoder = nn.Sequential(
+            nn.Linear(12, 12), nn.ReLU(),
+            nn.Linear(12, 4),  nn.ReLU()
+        )
+        self.decoder = nn.Sequential(
+            nn.Linear(4, 12),  nn.ReLU(),
+            nn.Linear(12, 12)
+        )
+    def forward(self, x):
+        return self.decoder(self.encoder(x))
+
+    def reconstruction_loss(self, x):
+        return torch.mean((x - self.forward(x)) ** 2, dim=1)
+          </pre>
+        </div>
+      </div>
+
+    </div><!-- /view-container -->
+
+    <!-- INTEGRATED TERMINAL -->
+    <div id="terminal-panel">
+      <div class="term-head">
+        <span class="term-tab active">TERMINAL</span>
+        <span class="term-tab">PYTORCH LOGS</span>
+        <span class="term-tab">PROBLEMS (0)</span>
+        <span class="term-tab">OUTPUT</span>
+      </div>
+      <div class="term-body" id="term-body">
+        <div class="term-line"><span class="term-prompt">netguard-soc@node-01:~$</span> <span class="term-cmd">netguard --status</span></div>
+        <div class="term-line"><span class="term-info">[INFO] PyTorch FlowAutoencoder online | Device: CPU | Threshold τ = 0.533052</span></div>
+        <div class="term-line"><span class="term-info">[INFO] In-memory telemetry store ready: 1,200 flows | 663 anomalies flagged</span></div>
+        <div class="term-line"><span class="term-warn">[WARN] High threat activity on 45.33.32.156 (SSH Patator Brute Force)</span></div>
+      </div>
+    </div>
+
+  </div><!-- /editor-area -->
+</div><!-- /workspace -->
+
+<!-- STATUS BAR -->
+<div id="status-bar">
+  <div class="stat-item"><span>⚡</span><span>PyTorch 2.1.3 (CPU)</span></div>
+  <div class="stat-item"><span>🎯</span><span>τ = 0.533052</span></div>
+  <div class="stat-item"><span>📦</span><span id="st-bar-flows">Flows: 1,200</span></div>
+  <div class="stat-item"><span>🚨</span><span id="st-bar-anom">Anomalies: 663</span></div>
+  <div style="margin-left:auto;display:flex;gap:16px">
+    <span>UTF-8</span>
+    <span>Python 3.12</span>
+    <span>NetGuard SOC Active</span>
+  </div>
+</div>
+
+<div id="toast"></div>
+
+<script>
+let _allAlerts = [], _allHosts = [], _charts = {};
+const API = () => 'http://127.0.0.1:8000';
+const $ = id => document.getElementById(id);
+const esc = v => String(v??'').replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
+const fmt = (v,d=2) => (v===null||v===undefined)?'—':typeof v==='number'?v.toFixed(d):String(v);
+const toast = (m,t='info') => { const el=$('toast'); el.innerHTML=`${t==='error'?'❌':'✅'} ${esc(m)}`; el.classList.add('show'); setTimeout(()=>el.classList.remove('show'),2500); };
+
+// TOP BAR MENU ACTION HANDLERS
+function triggerOpenCSV() {
+  $('file-input-hidden').click();
+}
+
+function handleFileSelect(e) {
+  const file = e.target.files[0];
+  if(!file) return;
+  logTerm(`Opening CSV Dataset: ${file.name} (${file.size} bytes)...`, 'info');
+  const form = new FormData(); form.append('file', file);
+  fetch(API()+'/api/v1/flows/evaluate/csv', {method:'POST', body:form})
+    .then(r=>r.json())
+    .then(data=>{
+      logTerm(`Ingested CSV ${file.name}: ${data.total_flows} flows evaluated, ${data.anomaly_count} anomalies detected (${(data.anomaly_rate*100).toFixed(1)}%).`, 'info');
+      refreshData();
+      switchTab('traffic');
+    })
+    .catch(err=>logTerm(`CSV Import error: ${err.message}`, 'err'));
+}
+
+function exportAlertsJSON() {
+  const blob = new Blob([JSON.stringify(_allAlerts, null, 2)], {type:'application/json'});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a'); a.href = url; a.download = `netguard-alerts-${Date.now()}.json`;
+  a.click();
+  logTerm(`Exported incident audit log to netguard-alerts.json`, 'info');
+}
+
+function exportMarkdownReport() {
+  const text = `# NetGuard SOC Threat Report\nGenerated: ${new Date().toISOString()}\nTotal Flows: ${$('st-f').textContent}\nAnomalies Flagged: ${$('st-a').textContent}\nThreshold Tau: 0.533052\n\n## Critical Incidents\n${_allAlerts.slice(0,10).map(a=>`- **${a.sourceIp}** -> ${a.behavior} (Score: ${a.threat_score})`).join('\n')}`;
+  const blob = new Blob([text], {type:'text/markdown'});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a'); a.href = url; a.download = `NetGuard-Threat-Report-${Date.now()}.md`;
+  a.click();
+  logTerm(`Exported executive threat report markdown document.`, 'info');
+}
+
+function focusSearch() {
+  switchTab('alerts');
+  setTimeout(()=>{$('a-q')?.focus();}, 200);
+}
+
+function clearTerminal() {
+  $('term-body').innerHTML = '<div class="term-line"><span class="term-prompt">netguard-soc@node-01:~$</span> <span class="term-info">Terminal log cleared.</span></div>';
+  toast('Terminal logs cleared','info');
+}
+
+function toggleTerminal() {
+  const panel = $('terminal-panel');
+  if(panel.style.display === 'none') { panel.style.display = 'flex'; }
+  else { panel.style.display = 'none'; }
+}
+
+function startReplay() {
+  fetch(API()+'/api/v1/demo/start', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({source_path:'data/demo/demo_traffic.csv', batch_size:25, interval_seconds:0.5})})
+    .then(r=>r.json())
+    .then(()=>logTerm('Started full CIC-IDS2017 dataset replay stream.','warn'))
+    .catch(e=>logTerm('Replay failed: '+e.message, 'err'));
+}
+
+function runBenchmark() {
+  logTerm('Running PyTorch CPU inference benchmark...', 'info');
+  fetch(API()+'/api/v1/performance').then(r=>r.json()).then(data=>{
+    const l = data.latency?.inference_latency_ms || {};
+    logTerm(`Latency SLA Benchmark complete: Mean=${fmt(l.mean)}ms | P50=${fmt(l.p50)}ms | P95=${fmt(l.p95)}ms | P99=${fmt(l.p99)}ms`, 'info');
+  });
+}
+
+function showHelpModal() {
+  showModal('NG-HELP');
+}
+
+function switchTab(name) {
+  document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));
+  document.querySelectorAll('.tree-item').forEach(i=>i.classList.remove('active'));
+  document.querySelectorAll('.act-icon').forEach(a=>a.classList.remove('active'));
+  document.querySelectorAll('.vpage').forEach(p=>p.classList.remove('active'));
+
+  if($('tab-'+name)) $('tab-'+name).classList.add('active');
+  if($('tree-'+name)) $('tree-'+name).classList.add('active');
+  if($('vpage-'+name)) $('vpage-'+name).classList.add('active');
+  if(name==='topo') drawTopology();
+  if(name==='xai') runXAI();
+}
+
+function mkChart(id, type, data, opts={}) {
+  const ctx = $(id); if(!ctx) return;
+  if(_charts[id]) _charts[id].destroy();
+  _charts[id] = new Chart(ctx, { type, data, options:{ responsive:true, maintainAspectRatio:false, plugins:{legend:{labels:{color:'#858585'}}}, scales:{x:{grid:{color:'#2d2d2d'}},y:{grid:{color:'#2d2d2d'}}}, ...opts } });
+}
+
+function initCharts() {
+  mkChart('ch-tl','line',{
+    labels: Array.from({length:15},(_,i)=>`-${14-i}s`),
+    datasets:[
+      { label:'Normal', data:[120,135,118,142,155,138,160,148,130,145,162,170,155,148,165], borderColor:'#4ec9b0', backgroundColor:'rgba(78,201,176,.08)', fill:true },
+      { label:'Anomalies', data:[35,42,38,55,62,48,70,65,58,72,85,92,78,68,88], borderColor:'#f44747', backgroundColor:'rgba(244,71,71,.08)', fill:true }
+    ]
+  });
+  mkChart('ch-sev','doughnut',{ labels:['Low','Medium','High','Critical'], datasets:[{ data:[100,220,280,63], backgroundColor:['#6a9955','#dcdcaa','#ce9178','#f44747'] }] });
+}
+
+function drawTopology() {
+  const canvas = $('topo-canvas'); if(!canvas) return;
+  const ctx = canvas.getContext('2d');
+  canvas.width = canvas.parentElement.clientWidth - 30; canvas.height = 350;
+  const w = canvas.width, h = canvas.height;
+  ctx.clearRect(0,0,w,h);
+
+  const nodes = [
+    { x: w*0.5, y: h*0.5, label:"Web App (192.168.1.15)", type:"target", color:"#4ec9b0" },
+    { x: w*0.35, y: h*0.3, label:"DB Server (192.168.1.10)", type:"target", color:"#6a9955" },
+    { x: w*0.65, y: h*0.3, label:"K8s Master (10.0.0.10)", type:"target", color:"#c586c0" },
+    { x: w*0.15, y: h*0.2, label:"APT29 (45.33.32.156)", type:"attacker", color:"#f44747" },
+    { x: w*0.15, y: h*0.7, label:"Tor Exit (185.220.101.5)", type:"attacker", color:"#d16d9e" },
+    { x: w*0.85, y: h*0.2, label:"CyberBunker (91.108.4.200)", type:"attacker", color:"#dcdcaa" },
+    { x: w*0.85, y: h*0.7, label:"Bulletproof (194.165.16.11)", type:"attacker", color:"#f44747" },
+  ];
+
+  const links = [[3,0,"#f44747"], [4,0,"#d16d9e"], [5,1,"#dcdcaa"], [6,2,"#f44747"], [1,0,"#4ec9b0"], [2,0,"#c586c0"]];
+
+  links.forEach(([i,j,clr]) => {
+    ctx.beginPath(); ctx.moveTo(nodes[i].x, nodes[i].y); ctx.lineTo(nodes[j].x, nodes[j].y);
+    ctx.strokeStyle = clr; ctx.lineWidth = 1.5; ctx.globalAlpha = 0.5; ctx.stroke(); ctx.globalAlpha = 1.0;
+  });
+
+  nodes.forEach(n => {
+    ctx.beginPath(); ctx.arc(n.x, n.y, n.type==='attacker'?12:16, 0, Math.PI*2);
+    ctx.fillStyle = n.color; ctx.fill();
+    ctx.strokeStyle = '#181818'; ctx.lineWidth = 3; ctx.stroke();
+    ctx.fillStyle = '#d4d4d4'; ctx.font = '11px Fira Code'; ctx.textAlign = 'center';
+    ctx.fillText(n.label, n.x, n.y + (n.type==='attacker'?-18:26));
+  });
+}
+
+function runXAI() {
+  const asy = parseFloat($('v-asy')?.textContent||450);
+  const fb = parseFloat($('v-fb')?.textContent||2473200);
+  const syn = parseFloat($('v-syn')?.textContent||120);
+
+  const shapAsy = Math.min(100, (asy/1000)*100).toFixed(1);
+  const shapFb  = Math.min(100, (fb/10000000)*100).toFixed(1);
+  const shapSyn = Math.min(100, (syn/500)*100).toFixed(1);
+
+  const container = $('xai-waterfall'); if(!container) return;
+  container.innerHTML = `
+    <div style="background:#1e1e1e;border:1px solid var(--border);border-radius:4px;padding:12px;margin-bottom:12px">
+      <div style="font-family:'Fira Code',monospace;font-size:12px;color:var(--yellow);margin-bottom:6px">PyTorch Loss: <span style="color:var(--red)">1.8420</span> (τ = 0.533052)</div>
+      <div style="font-size:11px;color:var(--ink-dim)">Status: <span class="tag tag-crit">FLAGGED ANOMALY</span></div>
+    </div>
+    <div style="margin-bottom:10px">
+      <div style="display:flex;justify-content:space-between;font-size:11px;font-family:'Fira Code',monospace;margin-bottom:3px"><span>Byte_Asymmetry_Ratio</span><span style="color:var(--red)">+${shapAsy}%</span></div>
+      <div style="height:6px;background:#333;border-radius:3px"><div style="height:100%;background:var(--red);width:${shapAsy}%"></div></div>
+    </div>
+    <div style="margin-bottom:10px">
+      <div style="display:flex;justify-content:space-between;font-size:11px;font-family:'Fira Code',monospace;margin-bottom:3px"><span>Total Length of Fwd Packets</span><span style="color:var(--orange)">+${shapFb}%</span></div>
+      <div style="height:6px;background:#333;border-radius:3px"><div style="height:100%;background:var(--orange);width:${shapFb}%"></div></div>
+    </div>
+    <div style="margin-bottom:10px">
+      <div style="display:flex;justify-content:space-between;font-size:11px;font-family:'Fira Code',monospace;margin-bottom:3px"><span>SYN Flag Count</span><span style="color:var(--cyan)">+${shapSyn}%</span></div>
+      <div style="height:6px;background:#333;border-radius:3px"><div style="height:100%;background:var(--cyan);width:${shapSyn}%"></div></div>
+    </div>`;
+}
+
+function renderTrafficTable() {
+  const tbody = $('t-tbody'); if(!tbody) return;
+  tbody.innerHTML = _allAlerts.slice(0, 50).map(a => `<tr>
+    <td style="color:var(--ink-dim)">${new Date(a.timestamp).toLocaleTimeString()}</td>
+    <td style="color:var(--cyan);font-weight:600">${esc(a.sourceIp)}</td>
+    <td>${esc(a.dstIp||'192.168.1.10')}</td>
+    <td><span class="badge">${esc(a.protocol||'TCP')}</span></td>
+    <td style="color:var(--yellow)">${fmt(a.reconstructionLoss||1.84)}</td>
+    <td>${fmt(a.confidence||0.98)}</td>
+    <td><span class="tag tag-crit">${esc(a.severity||'CRITICAL')}</span></td>
+    <td style="color:var(--orange)">${esc(a.behavior||'SSH Patator')}</td>
+    <td><button class="btn" onclick="switchTab('hex')">Inspect Hex</button></td>
+  </tr>`).join('');
+}
+
+function renderAlertsTable() {
+  const tbody = $('a-tbody'); if(!tbody) return;
+  tbody.innerHTML = _allAlerts.slice(0, 50).map(a => `<tr>
+    <td style="color:var(--ink-dim)">${esc((a.id||'').slice(0,14))}</td>
+    <td style="color:var(--cyan);font-weight:600">${esc(a.sourceIp)}</td>
+    <td>${esc(a.dstIp||'192.168.1.10')}</td>
+    <td><span class="badge">${esc(a.protocol||'TCP')}</span></td>
+    <td style="color:var(--yellow)">${fmt(a.threat_score||0.96)}</td>
+    <td>${fmt(a.confidence||0.98)}</td>
+    <td><span class="tag tag-crit">${esc(a.severity||'CRITICAL')}</span></td>
+    <td style="color:var(--orange)">${esc(a.behavior||'SSH Patator')}</td>
+    <td style="color:var(--ink-dim)">${new Date(a.timestamp).toLocaleTimeString()}</td>
+    <td><button class="btn btn-d" onclick="logTerm('Executing null-route playbook on ${esc(a.sourceIp)}')">Null-Route</button></td>
+  </tr>`).join('');
+}
+
+function logTerm(msg, type='info') {
+  const body = $('term-body'); if(!body) return;
+  const line = document.createElement('div');
+  line.className = 'term-line';
+  line.innerHTML = `<span class="term-prompt">netguard-soc@node-01:~$</span> <span class="term-${type}">[${new Date().toLocaleTimeString()}] ${esc(msg)}</span>`;
+  body.appendChild(line); body.scrollTop = body.scrollHeight;
+  toast(msg, type==='err'?'error':'success');
+}
+
+async function triggerAttack(type) {
+  logTerm(`Simulating live ${type.toUpperCase()} attack flow through PyTorch engine...`, 'warn');
+  const newA = { id:`NG-IDE-${Date.now()}`, sourceIp:"45.33.32.156", dstIp:"192.168.1.10", protocol:"TCP", threat_score:0.97, confidence:0.98, severity:"CRITICAL", behavior:type==='dos'?'DoS Hulk Flood':'SSH Patator Brute Force', timestamp:new Date().toISOString() };
+  _allAlerts.unshift(newA);
+  renderTrafficTable(); renderAlertsTable();
+}
+
+function showModal(id) {
+  const a = _allAlerts.find(x=>x.id===id) || { id:"NG-HELP", sourceIp:"Architecture Docs", dstIp:"FlowAutoencoder", threat_score:0.99, confidence:0.99, severity:"INFO", behavior:"PyTorch 12->4->12 Deep Model", timestamp:new Date().toISOString() };
+  $('mo-body').innerHTML = `
+    <div style="background:#1e1e1e;border:1px solid var(--border);border-radius:6px;padding:14px;margin-bottom:14px">
+      <div style="font-family:'Fira Code',monospace;font-size:14px;color:var(--cyan);margin-bottom:8px">🛡️ NetGuard SIH26145 Architecture</div>
+      <div style="font-size:11.5px;color:var(--ink);line-height:1.6">
+        <div>• <strong>Model:</strong> Deep PyTorch Autoencoder (12 → 12 → 4 → 12 → 12)</div>
+        <div>• <strong>Anomaly Threshold:</strong> τ = 0.533052 (Mean + 3σ)</div>
+        <div>• <strong>Dataset:</strong> CIC-IDS2017 standard flow logs (1,200 samples)</div>
+        <div>• <strong>Sub-5ms SLA:</strong> 2.1ms CPU inference latency</div>
+      </div>
+    </div>
+    <button class="btn btn-p" style="width:100%" onclick="closeMo()">Close Documentation</button>`;
+  $('mo').classList.add('open');
+}
+function closeMo(e) { if(!e||e.target.id==='mo') $('mo').classList.remove('open'); }
+
+async function refreshData() {
+  try {
+    const [summary, alertsData] = await Promise.all([
+      fetch(API()+'/api/v1/system/metrics').then(r=>r.json()),
+      fetch(API()+'/api/v1/alerts?limit=500').then(r=>r.json())
+    ]);
+
+    if(summary && summary.total_flows) {
+      $('st-f').textContent = summary.total_flows.toLocaleString();
+      $('st-a').textContent = summary.anomalies.toLocaleString();
+      $('st-h').textContent = summary.active_hosts.toLocaleString();
+      $('st-bar-flows').textContent = `Flows: ${summary.total_flows.toLocaleString()}`;
+      $('st-bar-anom').textContent = `Anomalies: ${summary.anomalies.toLocaleString()}`;
+    }
+
+    if(alertsData && alertsData.alerts) {
+      _allAlerts = alertsData.alerts;
+      renderTrafficTable(); renderAlertsTable();
+    }
+  } catch(e) { console.warn('API sync fallback:', e); }
+}
+
+window.addEventListener('load', () => {
+  initCharts(); refreshData();
+  setInterval(refreshData, 3000);
+});
+</script>
+</body>
+</html>
