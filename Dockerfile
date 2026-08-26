@@ -79,13 +79,19 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
         libpq5 \
     && rm -rf /var/lib/apt/lists/*
 
-# Create a non-root user for Cloud Run security best-practices
+# Create a non-root user for Cloud Run / Render security best-practices
 RUN addgroup --system appgroup && adduser --system --ingroup appgroup appuser
 
 WORKDIR /app
 
 # ---- Copy the virtual environment from the builder stage -------------------
 COPY --from=builder /build/venv /app/venv
+
+# Ensure venv binaries are in PATH and symlinked into /usr/local/bin
+ENV PATH="/app/venv/bin:$PATH"
+RUN ln -sf /app/venv/bin/uvicorn /usr/local/bin/uvicorn && \
+    ln -sf /app/venv/bin/python /usr/local/bin/python && \
+    ln -sf /app/venv/bin/prisma /usr/local/bin/prisma
 
 # ---- Copy application source files -----------------------------------------
 COPY data_loader.py \
@@ -106,11 +112,10 @@ COPY artifacts/ ./artifacts/
 # ---- Set environment variables with sensible defaults ----------------------
 ENV PYTHONUNBUFFERED=1 \
     PYTHONDONTWRITEBYTECODE=1 \
-    PATH="/app/venv/bin:$PATH" \
     ARTIFACTS_DIR="/app/artifacts" \
     PORT=8000
 
-# Cloud Run injects PORT; uvicorn reads it via the CMD below.
+# Cloud Run / Render injects PORT; uvicorn reads it via the CMD below.
 EXPOSE 8000
 
 # Switch to non-root user
@@ -118,10 +123,7 @@ USER appuser
 
 # ---- Health check -----------------------------------------------------------
 HEALTHCHECK --interval=30s --timeout=10s --start-period=15s --retries=3 \
-    CMD python -c "import urllib.request; urllib.request.urlopen('http://localhost:${PORT}/health')"
+    CMD /app/venv/bin/python -c "import urllib.request; urllib.request.urlopen('http://localhost:${PORT}/health')"
 
 # ---- Entrypoint -------------------------------------------------------------
-# Cloud Run sets $PORT (default 8080). We default to 8000 locally.
-# --workers 1 is deliberate: Cloud Run scales horizontally via instances,
-# not vertically via multiple uvicorn workers per container.
-CMD ["sh", "-c", "uvicorn main:app --host 0.0.0.0 --port ${PORT} --workers 1 --log-level info"]
+CMD ["sh", "-c", "/app/venv/bin/uvicorn main:app --host 0.0.0.0 --port ${PORT} --workers 1 --log-level info"]
