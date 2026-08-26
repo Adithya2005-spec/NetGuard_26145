@@ -36,15 +36,20 @@ FROM python:3.11-slim AS builder
 
 # Install system dependencies required by:
 #   - psycopg2-binary / libpq (Prisma → Neon PostgreSQL)
-#   - curl (Prisma CLI download)
+#   - curl / ca-certificates (Prisma CLI download)
+#   - nodejs (Prisma CLI execution environment)
 RUN apt-get update && apt-get install -y --no-install-recommends \
         gcc \
         libpq-dev \
         curl \
         ca-certificates \
+        nodejs \
     && rm -rf /var/lib/apt/lists/*
 
 WORKDIR /build
+
+# Add venv bin to PATH so prisma CLI can locate prisma-client-py generator
+ENV PATH="/build/venv/bin:$PATH"
 
 # ---- Copy dependency manifests first (layer-caching optimisation) ----------
 COPY requirements.txt .
@@ -53,15 +58,15 @@ COPY requirements.txt .
 # Use PyTorch CPU-only wheels to keep the image lean (no CUDA overhead).
 # The --extra-index-url provides the CPU-only PyTorch wheel index.
 RUN python -m venv /build/venv && \
-    /build/venv/bin/pip install --upgrade pip setuptools wheel && \
-    /build/venv/bin/pip install \
+    pip install --upgrade pip setuptools wheel && \
+    pip install \
         --extra-index-url https://download.pytorch.org/whl/cpu \
         --no-cache-dir \
         -r requirements.txt
 
 # ---- Copy Prisma schema and generate the Python client ---------------------
 COPY schema.prisma .
-RUN /build/venv/bin/prisma generate --schema=schema.prisma
+RUN prisma generate --schema=schema.prisma
 
 
 # -----------------------------------------------------------------------------
