@@ -6,10 +6,10 @@ services:
     name: netguard-soc
     runtime: python
     plan: free
-    buildCommand: pip install --extra-index-url https://download.pytorch.org/whl/cpu -r requirements.txt
-    startCommand: uvicorn main:app --host 0.0.0.0 --port $PORT
+    buildCommand: pip install --extra-index-url https://download.pytorch.org/whl/cpu -r requirements.txt && prisma generate --schema=schema.prisma
+    startCommand: python -m uvicorn main:app --host 0.0.0.0 --port $PORT
     envVars:
       - key: PYTHON_VERSION
-        value: "3.12.3"
+        value: "3.11.9"
     healthCheckPath: /health
     autoDeploy: true
