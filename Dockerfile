@@ -55,11 +55,8 @@ WORKDIR /app
 # Copy virtual environment from builder stage
 COPY --from=builder /app/venv /app/venv
 
-# Ensure venv binaries are in PATH and symlinked in /usr/local/bin
+# Prepend /app/venv/bin to PATH
 ENV PATH="/app/venv/bin:$PATH"
-RUN ln -sf /app/venv/bin/uvicorn /usr/local/bin/uvicorn && \
-    ln -sf /app/venv/bin/python /usr/local/bin/python && \
-    ln -sf /app/venv/bin/prisma /usr/local/bin/prisma
 
 # Copy application source code and artifacts
 COPY . .
@@ -75,7 +72,7 @@ USER appuser
 
 # Health check
 HEALTHCHECK --interval=30s --timeout=10s --start-period=15s --retries=3 \
-    CMD python -c "import urllib.request; urllib.request.urlopen('http://localhost:${PORT}/health')"
+    CMD /app/venv/bin/python -c "import urllib.request; urllib.request.urlopen('http://localhost:${PORT}/health')"
 
-# Entrypoint using python -m uvicorn to guarantee execution regardless of shebang
-CMD ["sh", "-c", "python -m uvicorn main:app --host 0.0.0.0 --port ${PORT} --workers 1"]
+# Entrypoint using absolute path to venv python executable
+CMD ["sh", "-c", "/app/venv/bin/python -m uvicorn main:app --host 0.0.0.0 --port ${PORT} --workers 1"]
